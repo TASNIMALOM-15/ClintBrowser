@@ -26,7 +26,7 @@ jobs:
             GRADLE_VERSION=$(grep -oP '(?<=gradle-)[0-9]+\.[0-9]+(\.[0-9]+)?(?=-bin\.zip)' gradle/wrapper/gradle-wrapper.properties)
             curl -fL --retry 3 -o /tmp/gradle-bin.zip "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"
             unzip -q /tmp/gradle-bin.zip -d /tmp/gradle-dist
-            mkdir /tmp/wrapgen && cd /tmp/wrapgen
+            mkdir /tmp/wrapgen && cd /tmp/wrapgen && touch settings.gradle
             "/tmp/gradle-dist/gradle-${GRADLE_VERSION}/bin/gradle" wrapper --gradle-version "$GRADLE_VERSION" --distribution-type bin
             cp /tmp/wrapgen/gradle/wrapper/gradle-wrapper.jar "$GITHUB_WORKSPACE/gradle/wrapper/gradle-wrapper.jar"
           fi
