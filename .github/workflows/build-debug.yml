@@ -24,16 +24,21 @@ jobs:
         run: |
           if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
             GRADLE_VERSION=$(grep -oP '(?<=gradle-)[0-9]+\.[0-9]+(\.[0-9]+)?(?=-bin\.zip)' gradle/wrapper/gradle-wrapper.properties)
-            cp gradle/wrapper/gradle-wrapper.properties /tmp/gwp.bak
-            curl -fL -o /tmp/gradle-bin.zip "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"
+            curl -fL --retry 3 -o /tmp/gradle-bin.zip "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"
             unzip -q /tmp/gradle-bin.zip -d /tmp/gradle-dist
+            mkdir /tmp/wrapgen && cd /tmp/wrapgen
             "/tmp/gradle-dist/gradle-${GRADLE_VERSION}/bin/gradle" wrapper --gradle-version "$GRADLE_VERSION" --distribution-type bin
-            cp /tmp/gwp.bak gradle/wrapper/gradle-wrapper.properties
+            cp /tmp/wrapgen/gradle/wrapper/gradle-wrapper.jar "$GITHUB_WORKSPACE/gradle/wrapper/gradle-wrapper.jar"
           fi
-          chmod +x gradlew
+          chmod +x "$GITHUB_WORKSPACE/gradlew"
 
       - name: Build debug APK (armeabi-v7a)
-        run: ./gradlew assembleGithubDebug -PonlyAbi=armeabi-v7a --no-daemon
+        run: |
+          for i in 1 2 3; do
+            ./gradlew assembleGithubDebug -PonlyAbi=armeabi-v7a --no-daemon && exit 0
+            echo "Attempt $i failed, retrying..."; sleep 20
+          done
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
